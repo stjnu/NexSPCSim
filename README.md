@@ -2,7 +2,7 @@
 
 **斌果 SPC 数据模拟与发送器 · NexSPC Data Simulator & Sender**
 
-[下载 Windows 正式版](https://github.com/stjnu/NexSPCSim/releases/latest) · [中文官网](https://nexspcsim.com/zh-cn/) · [使用教程](https://nexspcsim.com/zh-cn/guides/) · [English](#english)
+[下载 Windows 单文件 EXE · 1.1.0](https://github.com/stjnu/NexSPCSim/releases/download/v1.1.0/NexSPC.DataSimulator.exe) · [版本说明](https://github.com/stjnu/NexSPCSim/releases/tag/v1.1.0) · [中文官网](https://nexspcsim.com/zh-cn/) · [使用教程](https://nexspcsim.com/zh-cn/guides/) · [English](#english)
 
 **NexSPC Sim** 在 Windows 上模拟测量过程。你可以只生成一个尺寸，也可以让直径、长度、温度按同一采样时间一起变化。设备到场前就能测试采集流程，指定第 50 件超差来验证报警，或按 Cpk、Ppk 目标生成统计过程控制（SPC）教学样本。
 
@@ -10,7 +10,7 @@
 | --- | --- |
 | Excel、网页表单或检验软件的录入框 | [模拟键盘](#模拟键盘)逐个输入数值，自动按 Tab 和回车 |
 | 采集软件能否读懂量具发来的字节 | [串口](#串口)按设备格式发送，核对字段、精度和结束符 |
-| MES、SPC 或自建系统如何接收检测数据 | [接口](#接口)提交 JSON，检查单次和批量请求的回执 |
+| MES、SPC 或自建系统如何接收检测数据 | [接口](#接口)按行提交 JSON，检查每次请求的回执 |
 | 统计分析、教学练习、文件导入 | [Excel 与 CSV](#excel-与-csv)直接生成文件，也可复制表格 |
 
 [**查看数据模拟能力**](#数据模拟) · [试用传动轴案例](https://nexspcsim.com/zh-cn/examples/shaft/) · [查看设备输出格式](https://nexspcsim.com/zh-cn/formats/)
@@ -31,7 +31,7 @@
 
 **模拟键盘就是让软件代你敲键盘。** 有些量具接上电脑后，按一下测量键，读数就出现在光标所在的输入框里。NexSPC Sim 可以模拟这个过程。接收程序只要能接受普通按键，就可以先用空白表格或测试表单试一遍。
 
-在 **设置输出** 中选择 **模拟键盘**，打开自定义输出，选 **按列输入，行末回车**。以直径、长度、温度的顺序输入时，按键过程如下。
+在工作台右侧的 **输出设置** 中选择 **模拟键盘**，打开自定义输出，选 **按列输入，行末回车**。以直径、长度、温度的顺序输入时，按键过程如下。
 
 `20.005` → **Tab** → `79.969` → **Tab** → `24.7` → **Enter**
 
@@ -41,7 +41,7 @@
 
 ## 串口
 
-在 **设置输出 → 串口 RS232** 中选择端口，与接收端核对波特率、数据位、校验和停止位。可以连接实际串口，也可以让模拟器与采集程序分别打开一对虚拟串口的两端，在同一台电脑上联调。
+在 **输出设置 → 串口 RS232** 中选择端口，与接收端核对波特率、数据位、校验和停止位。可以连接实际串口，也可以让模拟器与采集程序分别打开一对虚拟串口的两端，在同一台电脑上联调。
 
 传动轴案例的第 24 次采样通过串口发出一行文本。
 
@@ -57,13 +57,15 @@ D=20.005,L=79.969,T=24.7<CR><LF>
 
 ### 通用 HTTP
 
-向自建采集服务、MES 或 SPC 测试环境发送 JSON。可配置地址、认证、请求头、正文模板和批量大小。比如接收方需要按机台保存三个数值，可以将字段组织成下面的形式。
+向自建采集服务、MES 或 SPC 测试环境发送 JSON。可配置地址、认证、请求头和正文模板。比如接收方需要按机台保存三个数值，可以将字段组织成下面的形式。
 
 ```json
 {"machine":"B","diameter":20.005,"length":79.969,"temperature":24.7}
 ```
 
-先发一行，核对接收端的字段和值，再批量发送。日志可查看每批回执，便于区分请求已送达和数据已写入。
+在字段映射里选择变量即可查看说明和 JSON 格式示例。以长度项目 `V1` 为例，`Item.key` 输出项目编号 `"V1"`，`V1[1]` 输出第一件的读数，`V1[:]` 输出整组读数。`Attr.machine` 取本行机台。
+
+通用 HTTP 和 NexSPC 标准接口都按**每行一次请求**发送。先发送一行核对字段、回执和实际写入结果，再设置发送间隔及行数，点 **连续发送**。一个请求要包含多个项目时，通用 HTTP 模板可使用 **遍历项目 Items**。
 
 ### NexSPC 标准接口
 
@@ -121,7 +123,7 @@ Cpk 看组内波动，Ppk 看总体波动。双目标模式要求 `0 < Ppk ≤ C
 
 ### 让多个项目一起变化
 
-右键打开 **关联、相关性和滞后**。如果已知计算关系，选择 **关联公式**。如果只知道两个尺寸通常一起变大或变小，选择 **指定相关性**。同一个项目只能选用其中一种生成方式。
+启用至少两个项目后，右键打开 **关联、相关性和滞后**。如果已知计算关系，选择 **关联公式**。如果只知道两个尺寸通常一起变大或变小，选择 **指定相关性**。同一个项目只能选用其中一种生成方式。
 
 **用公式让一个项目由另一个项目生成。** 例如直径为 `v1`，长度为 `v2`。在长度上选择来源 `v1`，函数选 `X`，滞后行填 0，倍数 a 填 4，偏移 b 填 0。表达式随输入实时生成，直径为 20.005 mm 时，按这条新规则算出的长度为 80.020 mm。
 
@@ -144,18 +146,15 @@ Cpk 看组内波动，Ppk 看总体波动。双目标模式要求 `0 < Ppk ≤ C
 - **指定异常幅度**　也可以直接填入一个异常值，或让读数偏离当前均值若干个标准差。按标准差偏移后仍可能在规格内，可用来区分过程偏移与尺寸超差。
 - **连续改变过程**　在工作台打开 **过程干预**，试试 **均值上移 2σ**、**波动加倍**，再 **恢复正常**。用趋势图和直方图观察变化，也能用自相关图检查前后读数的关系。
 
-## Windows 下载与安装
+## Windows 下载与升级
 
-| 系统 | 便携版，解压运行 | 安装版，当前用户安装 |
-| --- | --- | --- |
-| 64 位 Windows，推荐 | [x64 ZIP](https://github.com/stjnu/NexSPCSim/releases/download/v1.0.0/NexSPC-Data-Simulator-1.0.0-x64-portable.zip) | [x64 MSI](https://github.com/stjnu/NexSPCSim/releases/download/v1.0.0/NexSPC-Data-Simulator-1.0.0-x64-setup.msi) |
-| 32 位 Windows | [x86 ZIP](https://github.com/stjnu/NexSPCSim/releases/download/v1.0.0/NexSPC-Data-Simulator-1.0.0-x86-portable.zip) | [x86 MSI](https://github.com/stjnu/NexSPCSim/releases/download/v1.0.0/NexSPC-Data-Simulator-1.0.0-x86-setup.msi) |
+[**下载 NexSPC.DataSimulator.exe · 1.1.0**](https://github.com/stjnu/NexSPCSim/releases/download/v1.1.0/NexSPC.DataSimulator.exe) · [版本说明](https://github.com/stjnu/NexSPCSim/releases/tag/v1.1.0) · [SHA-256 校验清单](https://github.com/stjnu/NexSPCSim/releases/download/v1.1.0/SHA256SUMS.txt)
 
-[1.0.0 正式版说明](https://github.com/stjnu/NexSPCSim/releases/tag/v1.0.0) · [SHA-256 校验清单](https://github.com/stjnu/NexSPCSim/releases/download/v1.0.0/SHA256SUMS.txt)
+32 位和 64 位 Windows 使用同一个文件。需要 .NET Framework 4.8 或兼容运行时。程序未签名，运行前请核对 SHA-256。双击 `NexSPC.DataSimulator.exe` 即可使用，设备格式、示例和离线帮助都已内置。
 
-需要 .NET Framework 4.8 或兼容运行时。1.0.0 的程序和安装包未签名，请核对下载文件的 SHA-256。便携版请完整解压到可写目录，双击 `NexSPC.DataSimulator.exe`。安装版从开始菜单启动。
+升级前请保存并导出全部方案，关闭旧版。新版默认把方案保存在 `%LOCALAPPDATA%\NexSPC\DataSimulatorSender`。如果旧方案在程序旁的 `data` 目录，请保留备份，并在新版的方案菜单中选择 **导入全部方案**。
 
-**NexSPC Sim 为闭源软件。** GitHub 自动生成的 “Source code” 压缩包仅含本仓库的产品说明。请使用上表中的 ZIP 或 MSI。模拟数据仅用于测试、教学和演示，不得作为真实检验记录或产品合格证明。
+**NexSPC Sim 为闭源软件。** GitHub 自动生成的 “Source code” 压缩包仅含本仓库的产品说明。请下载上方的 EXE。模拟数据仅用于测试、教学和演示，不得作为真实检验记录或产品合格证明。
 
 ---
 
@@ -163,7 +162,7 @@ Cpk 看组内波动，Ppk 看总体波动。双目标模式要求 `0 < Ppk ≤ C
 
 **NexSPC Sim** generates measurement data on Windows. Use it to test a data collection system before the gauges arrive, reproduce an alarm condition or create a dataset for a statistical process control (SPC) class.
 
-[Download for Windows](https://github.com/stjnu/NexSPCSim/releases/latest) · [Website](https://nexspcsim.com/) · [Guides](https://nexspcsim.com/guides/) · [Shaft example](https://nexspcsim.com/examples/shaft/)
+[Download the Windows EXE · 1.1.0](https://github.com/stjnu/NexSPCSim/releases/download/v1.1.0/NexSPC.DataSimulator.exe) · [Release notes](https://github.com/stjnu/NexSPCSim/releases/tag/v1.1.0) · [Website](https://nexspcsim.com/) · [Guides](https://nexspcsim.com/guides/) · [Shaft example](https://nexspcsim.com/examples/shaft/)
 
 **Try 100 samples.** Choose **New from template → Common tasks → NexSPC data collection and quality monitoring → Create**. Click **Copy 100 rows** and paste into a blank spreadsheet. Each row includes the sampling time, machine, diameter, length and temperature. Previewing runs locally.
 
@@ -181,7 +180,9 @@ In the shaft example, sample 24 produces `D=20.005,L=79.969,T=24.7<CR><LF>`. The
 
 ### HTTP and NexSPC APIs
 
-**Custom HTTP** lets you configure authentication, headers, a JSON body and batch size. Map each measurement to the fields your test endpoint expects. Check the response and confirm that the receiver stored the first row before sending a batch.
+**Custom HTTP** lets you configure authentication, headers and a JSON body. Select a variable to see its meaning and an example. For item `V1`, `Item.key` gives the key `"V1"`, `V1[1]` gives the first reading and `V1[:]` gives the whole group. Use `Attr.machine` for the machine on that row.
+
+Both APIs send one request per row. Use **Loop Items** in a custom template to include multiple items. Check the first request preview and confirm that the receiver stored a test row before sending continuously.
 
 **NexSPC import** posts to `/v1/import/`. Map each item by `item_id` or `rel_id` and, if needed, map the machine to `field01`. Use the send time or choose a starting time and a fixed interval. Review inserted, updated and skipped counts in the log.
 
@@ -205,9 +206,13 @@ Copy one row per sample or one row per reading. With three single readings per s
 
 In a 1.0.0 test with a target correlation of **0.8**, the observed sample correlation was **0.798725** across 100,000 standard normal pairs.
 
-### Installation
+### Download and upgrade
 
-Choose [x64 portable ZIP](https://github.com/stjnu/NexSPCSim/releases/download/v1.0.0/NexSPC-Data-Simulator-1.0.0-x64-portable.zip) or [x64 installer](https://github.com/stjnu/NexSPCSim/releases/download/v1.0.0/NexSPC-Data-Simulator-1.0.0-x64-setup.msi) for 64-bit Windows. [All packages and checksums](https://github.com/stjnu/NexSPCSim/releases/tag/v1.0.0) include x86 builds for 32-bit Windows. Version 1.0.0 requires .NET Framework 4.8 or a compatible runtime. The programs and installers are unsigned. Compare the file hash with `SHA256SUMS.txt`. Extract the entire portable ZIP to a writable folder before starting `NexSPC.DataSimulator.exe`.
+[**Download NexSPC.DataSimulator.exe · 1.1.0**](https://github.com/stjnu/NexSPCSim/releases/download/v1.1.0/NexSPC.DataSimulator.exe) · [Release notes](https://github.com/stjnu/NexSPCSim/releases/tag/v1.1.0) · [SHA-256 checksums](https://github.com/stjnu/NexSPCSim/releases/download/v1.1.0/SHA256SUMS.txt)
+
+The same EXE runs on 32-bit and 64-bit Windows with .NET Framework 4.8 or a compatible runtime. The file is unsigned. Verify its SHA-256 checksum before opening it. The EXE includes device formats, examples and offline help.
+
+Before upgrading, save and export your profiles, then close the earlier version. The default data folder is `%LOCALAPPDATA%\NexSPC\DataSimulatorSender`. If your old profiles were saved in a `data` folder next to the program, keep a backup and choose **Import all profiles** in the new version.
 
 **NexSPC Sim is closed-source software.** GitHub’s automatic “Source code” archives contain only this product overview. Simulated measurements are for testing, training and demonstrations only. They cannot establish product conformity.
 
